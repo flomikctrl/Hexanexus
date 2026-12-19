@@ -67,12 +67,12 @@ export class MotyaWardrobe {
     this.host.querySelectorAll<HTMLButtonElement>('#wardrobe-emotions [data-emotion]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.emotion===this.emotion)));
     const cards=this.host.querySelector('#outfit-cards')!;cards.replaceChildren();
     for(const skin of motyaSkins){
-      const card=createSkinCard({skin,className:'outfit-card',showCondition:skin.id==='architect',unlocked:this.motya.isSkinUnlocked(skin.id),selected:skin.id===this.selected,worn:skin.id===this.motya.skin,
+      const card=createSkinCard({skin,className:'outfit-card',showCondition:skin.id==='architect'||skin.acquisition==='mini',unlocked:this.motya.isSkinUnlocked(skin.id),selected:skin.id===this.selected,worn:skin.id===this.motya.skin,
         onSelect:()=>{this.selected=skin.id;this.host.querySelector('#wardrobe-status')!.textContent='';this.render();}});
       card.dataset.skin=skin.id;cards.append(card);
     }
     const unlocked=this.motya.isSkinUnlocked(this.selected);
-    const wear=this.host.querySelector<HTMLButtonElement>('#outfit-wear')!;wear.disabled=!unlocked||this.selected===this.motya.skin;wear.textContent=!unlocked?(this.selected==='architect'?'🔒 '+skinUnlockCondition(selected):this.selected==='royal'?'🔒 Пройдите все 30 уровней':'🔒 Получите в подарках'):wear.disabled?'✓ Надето':'Надеть';
+    const wear=this.host.querySelector<HTMLButtonElement>('#outfit-wear')!;wear.disabled=!unlocked||this.selected===this.motya.skin;wear.textContent=!unlocked?(selected.acquisition==='mini'?'🔒 Пройдите 5 заданий':this.selected==='architect'?'🔒 '+skinUnlockCondition(selected):this.selected==='royal'?'🔒 Пройдите все 30 уровней':'🔒 Получите в подарках'):wear.disabled?'✓ Надето':'Надеть';
     this.motya.previewSkin(this.selected,this.emotion,this.host.querySelector('#wardrobe-stage')!);
   }
 }

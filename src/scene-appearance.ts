@@ -1,19 +1,21 @@
+import {Aquarium} from './aquarium';
 import * as T from 'three';
 import {blockAppearance} from './presentation';
 import type {CubeSkin,FieldBackground} from './customization';
 
-// Created on selection, never in the render loop. All textures are generated
-// locally: no downloads, image decoding, or additional Android permissions.
+// Materials and local backdrops are cached outside the render loop.
 export class SceneAppearance {
+ readonly water=new Aquarium();
  private wood?:T.DataTexture;
  private reflection?:T.DataTexture;
- private backgrounds=new Map<FieldBackground,T.DataTexture>();
+ private backgrounds=new Map<FieldBackground,T.Texture>();
  cube:CubeSkin='classic';background:FieldBackground='classic';
  material(fixed:boolean){
   const base=fixed?blockAppearance.fixed:blockAppearance.player;
   const standard={...base,metalness:.42,roughness:.4,opacity:1,map:null as T.Texture|null};
   if(this.cube==='wood'){let map:T.Texture;try{map=this.woodTexture();}catch{return standard;}return {...standard,body:fixed?0x9b6138:0xbd8252,emissive:0x1d1007,emission:.025,edge:fixed?0x58321c:0xe0ac73,corner:fixed?0x56341f:0x85552f,metalness:0,roughness:.88,map};}
   if(this.cube==='crystal')return {...standard,body:fixed?0x377a9a:0x9cdbeb,emissive:0x18495c,emission:.18,edge:fixed?0xc5b17c:0xe0f7ff,corner:fixed?0xb59a59:0x345b6e,metalness:.18,roughness:.23,opacity:.86};
+  if(this.cube==='aquarium')return {...standard,body:0x74cde1,edge:fixed?0xffda91:0xbfffff,corner:fixed?0xba8945:0x295662,emissive:0x063444,emission:.17,metalness:.12,roughness:.21,opacity:.9};
   if(this.cube==='gold')return {...standard,body:fixed?0xbd8326:0xd49a38,emissive:0x271404,emission:.025,edge:fixed?0xe5ac45:0xffd484,corner:fixed?0x633b10:0xa66b20,metalness:1,roughness:.28};
   return standard;
  }
@@ -25,6 +27,7 @@ export class SceneAppearance {
  }
  configure(material:T.MeshStandardMaterial){
   material.envMap=this.cube==='gold'?this.reflections():null;material.envMapIntensity=.85;
+  if(this.cube==='aquarium')return this.water.configure(material);
   material.customProgramCacheKey=()=>this.cube==='wood'?'wood-object-grain-v1':'standard';
   const wood=this.cube==='wood';material.onBeforeCompile=shader=>{if(!wood)return;shader.vertexShader='varying vec3 woodPosition;varying vec3 woodNormal;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwoodPosition=position;woodNormal=normal;');shader.fragmentShader='varying vec3 woodPosition;varying vec3 woodNormal;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#ifdef USE_MAP
  vec3 n=abs(normalize(woodNormal));vec2 uv=n.y>.65?woodPosition.xz:n.x>.65?woodPosition.zy:woodPosition.xy;uv=clamp(uv+vec2(.5),.01,.99);uv.x=uv.x*.5+(n.y>.65?.5:0.);diffuseColor*=texture2D(map,uv);diffuseColor.rgb*=.94+.06*abs(woodNormal.z);
@@ -39,21 +42,18 @@ export class SceneAppearance {
   this.configure(m);
  }
  backdrop(_menu:boolean):T.Color|T.Texture {
-  if(this.background==='classic')return new T.Color('#152e32');
-  const cached=this.backgrounds.get(this.background);if(cached)return cached;
-  try{
-   const n=512,pixels=new Uint8Array(n*n*4),type=this.background;
-   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-    const i=(y*n+x)*4,u=x/n,v=y/n,glow=Math.exp(-((u-.5)**2*9+(v-.4)**2*6));
-    let r:number,g:number,b:number;
-    if(type==='forest'){const trees=Math.max(0,Math.sin(x*.055)+Math.sin(x*.023+2))*.016*(v>.15?1:0);r=13+glow*9-trees*70;g=34+glow*20-trees*140;b=29+glow*9-trees*110;}
-    else if(type==='stars'){const mist=Math.exp(-((u-.7+Math.sin(v*6)*.1)**2*16+(v-.35)**2*5));r=7+mist*9;g=13+mist*10;b=31+mist*25;const sx=Math.floor(x/3),sy=Math.floor(y/3),star=((sx*73856093)^(sy*19349663))>>>0;if(star%167===0){const d=(x%3-1)**2+(y%3-1)**2,light=d===0?135:23;r+=light;g+=light;b+=light;}}
-    else{const ribbon=Math.exp(-((u-.45-Math.sin(v*7)*.18)**2*32))*Math.exp(-((v-.4)**2)*3),cloud=Math.sin(u*13+v*7)*Math.sin(v*17-u*4)*.5+.5;r=22+ribbon*29+cloud*6;g=11+ribbon*15;b=43+ribbon*47+cloud*12;const mote=((Math.floor(x/4)*83492791)^(Math.floor(y/4)*19349663))>>>0;if(mote%701===0&&x%4===1&&y%4===1){r+=60;g+=50;b+=80;}}
-    pixels[i]=r;pixels[i+1]=g;pixels[i+2]=b;pixels[i+3]=255;
-   }
-   const texture=new T.DataTexture(pixels,n,n);texture.colorSpace=T.SRGBColorSpace;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearFilter;texture.needsUpdate=true;this.backgrounds.set(type,texture);return texture;
-  }catch{return new T.Color('#152e32');}
+  const cached=this.backgrounds.get(this.background);
+  if(cached)return cached;
+  const texture=new T.Texture();
+  texture.colorSpace=T.SRGBColorSpace;
+  if(typeof Image!=='undefined'){
+   const image=new Image();
+   image.onload=()=>{texture.image=image;texture.needsUpdate=true;};
+   image.src=this.background==='grotto'?'/assets/grotto.png':'/assets/'+this.background+'.webp';
+  }
+  this.backgrounds.set(this.background,texture);
+  return texture;
  }
- fogColor(_menu:boolean){return this.background==='classic'?'#152e32':this.background==='forest'?'#102a22':this.background==='stars'?'#090e26':'#221036';}
+ fogColor(_menu:boolean){return this.background==='grotto'?'#06172e':this.background==='classic'?'#152e32':this.background==='forest'?'#102a22':this.background==='stars'?'#090e26':'#221036';}
  dispose(){this.wood?.dispose();this.reflection?.dispose();this.backgrounds.forEach(t=>t.dispose());this.backgrounds.clear();}
 }

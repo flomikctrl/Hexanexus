@@ -14,7 +14,7 @@ function fixture(balance=55){
 }
 describe('Расширение подарков 5 → 9 без сброса профиля',()=>{
  it('содержит 12 костюмов: девять подарочных, базовый и две награды кампаний',()=>{
-  expect(motyaSkins).toHaveLength(12);expect(giftSkinIds).toHaveLength(9);expect(motyaSkins.filter(s=>s.acquisition==='gift').map(s=>s.id).sort()).toEqual([...giftSkinIds].sort());
+  expect(motyaSkins).toHaveLength(15);expect(giftSkinIds).toHaveLength(9);expect(motyaSkins.filter(s=>s.acquisition==='gift').map(s=>s.id).sort()).toEqual([...giftSkinIds].sort());
   expect(added.map(id=>skinById(id).rarity)).toEqual(['common','rare','legendary','legendary']);
   for(const id of ['classic','royal','architect'])expect(giftSkinIds).not.toContain(id);
  });

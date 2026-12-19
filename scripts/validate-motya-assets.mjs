@@ -1,7 +1,7 @@
 import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
 import {inflateSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
-const skins=['classic','sleepy','baker','winter','wizard','cosmic','royal','architect','flower','pirate','night','archdemon'],emotions=['idle','sad','shock'],report=[];
+const skins=['classic','sleepy','baker','winter','wizard','cosmic','royal','architect','flower','pirate','night','archdemon','archivist','cubist','photographer'],emotions=['idle','sad','shock'],report=[];
 for(const skin of skins)for(const emotion of emotions){
  const path=`public/assets/motya/${skin}/${emotion}.png`,png=await readFile(path),width=png.readUInt32BE(16),height=png.readUInt32BE(20);
  if(width!==(skin==='royal'?1254:skin==='architect'?724:skin==='night'?340:1024)||height!==width||png[24]!==8||png[25]!==6||png[28]!==0)throw Error('Unexpected PNG format: '+path);

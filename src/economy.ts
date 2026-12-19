@@ -1,10 +1,20 @@
 import {levels} from './levels';
 import {chooseGift,emptyGifts,validGifts,type GiftCollection,type GiftReceipt} from './gifts';
 import {normalizePlayerProfile,editedPlayerProfile,type PlayerProfile,type ProfileEdit} from './player-profile';
-import type {MotyaSkinId} from './motya-skins';
+import {miniSkins,type MotyaSkinId} from './motya-skins';
 import {secondLevels} from './levels-second';
 
 export const economyKey='hexanexus.economy.v1';
+export const miniProgressKey='hexanexus.mini.v1';
+export const miniReward=20;
+export function readMini(storage?:Pick<Storage,'getItem'>){
+ let counts:unknown;
+ try{counts=JSON.parse(storage?.getItem(miniProgressKey)??'[]');}catch{}
+ return miniSkins.map((_,i)=>Array.isArray(counts)&&integer(counts[i],5)?counts[i] as number:0);
+}
+function miniOwned(d:EconomyData,skin:MotyaSkinId){
+ return miniSkins.some((id,i)=>skin===id&&d.miniPaid?.[i]===5);
+}
 export const giftPrice=300;
 export const hintPrice=2;
 export const economyRewards={starter:50,campaignLevel:20,arcadeRound:5} as const;
@@ -30,11 +40,12 @@ export interface EconomyData {
  version:1;migration:1;balance:number;initialBonus:boolean;campaignRewards:string[];
  achievements:AchievementId[];freeHints:string[];arcadePaid:Record<string,number>;
  bestSolved:number;spends:Record<string,number>;pendingHint:HintReceipt|null;
+ miniPaid?:number[];
  gifts?:GiftCollection;
  profile?:PlayerProfile;
  campaign2?:{version:1;rewards:string[];architectUnlocked:boolean};
 }
-export interface EconomyChange {credited:number;achievements:AchievementId[];reason:'migration'|'campaign'|'arcade'|'spend'|'hint'|'gift'|'profile'}
+export interface EconomyChange {credited:number;achievements:AchievementId[];reason:'migration'|'mini'|'campaign'|'arcade'|'spend'|'hint'|'gift'|'profile'}
 const integer=(n:unknown,max=Number.MAX_SAFE_INTEGER):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0&&n<=max;
 const strings=(v:unknown,valid:(s:string)=>boolean):v is string[]=>Array.isArray(v)&&v.every(x=>typeof x==='string'&&valid(x))&&new Set(v).size===v.length;
 const entries=(v:unknown,positive=false)=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([id,n])=>id.length>0&&id.length<=100&&integer(n)&&(!positive||Number(n)>0));
@@ -44,6 +55,7 @@ function decode(raw:string):EconomyData|null {
   if(d?.version!==1||d.migration!==1||!integer(d.balance)||d.initialBonus!==true||!integer(d.bestSolved,1e8))return null;
   if(!strings(d.campaignRewards,s=>known.has(s))||!strings(d.freeHints,s=>hintKnown.has(s))||!strings(d.achievements,s=>achievements.some(a=>a.id===s)))return null;
   if(!entries(d.arcadePaid)||!Object.values(d.arcadePaid).every(n=>integer(n,1e8))||!entries(d.spends,true))return null;
+  if(d.miniPaid!==undefined&&(!Array.isArray(d.miniPaid)||d.miniPaid.length!==3||!d.miniPaid.every((n:unknown)=>integer(n,5))))return null;
   if(d.gifts!==undefined&&!validGifts(d.gifts))return null;
   if(d.campaign2!==undefined&&(d.campaign2?.version!==1||!strings(d.campaign2.rewards,s=>secondKnown.has(s))||typeof d.campaign2.architectUnlocked!=='boolean'))return null;
   const h=d.pendingHint;if(h!==null&&(!h||!hintKnown.has(h.level)||!d.freeHints.includes(h.level)||typeof h.free!=='boolean'||h.cost!==(h.free?0:hintPrice)))return null;
@@ -73,6 +85,7 @@ export class Economy {
    if(raw===null){d.balance+=economyRewards.starter;change.credited+=economyRewards.starter;if(sources.session&&this.validSession(sources.session.id,sources.session.solved))d.arcadePaid[sources.session.id]=sources.session.solved;}
    // A reservation interrupted before delivery is refunded, not charged again.
    if(d.pendingHint){const h=d.pendingHint;d.balance+=h.cost;if(h.free)d.freeHints=d.freeHints.filter(n=>n!==h.level);d.pendingHint=null;}
+   this.payMini(d,readMini(storage),change);
    this.campaign(d,sources.completed,change);
    this.secondCampaign(d,sources.completedSecond??[],change);
    d.bestSolved=Math.max(d.bestSolved,integer(sources.bestSolved,1e8)?sources.bestSolved:0);
@@ -86,7 +99,22 @@ export class Economy {
  get gifts(){return structuredClone(this.data.gifts??emptyGifts());}
  get architectUnlocked(){return this.data.campaign2?.architectUnlocked===true;}
  get profile(){return normalizePlayerProfile(this.data.profile,this.data.campaign2?.rewards.length?this.data.campaignRewards:[],skin=>this.profileCanUse(this.data,skin),this.data.campaign2?.rewards??[]);}
- private profileCanUse(d:EconomyData,skin:MotyaSkinId){return skin==='classic'||(skin==='royal'?(this.profileRoyalUnlocked||names.slice(0,30).every(n=>d.campaignRewards.includes(n))):skin==='architect'?d.campaign2?.architectUnlocked===true:!!d.gifts?.owned.some(id=>id===skin));}
+ private payMini(d:EconomyData,counts:number[],change:EconomyChange){
+  // Tasks unlock in order. Persist the paid prefix and balance in one wallet write.
+  counts.forEach((count,i)=>{
+   const previous=d.miniPaid?.[i]??0;
+   if(count<=previous)return;
+   const amount=(count-previous)*miniReward;
+   (d.miniPaid??=[0,0,0])[i]=count;
+   d.balance+=amount;change.credited+=amount;
+  });
+ }
+ syncMini(){
+  const change:EconomyChange={credited:0,achievements:[],reason:'mini'};
+  return this.commit(d=>this.payMini(d,readMini(this.storage),change),change)?change.credited:null;
+ }
+ hasMiniSkin(skin:MotyaSkinId){return miniOwned(this.data,skin);}
+ private profileCanUse(d:EconomyData,skin:MotyaSkinId){return miniOwned(d,skin)||skin==='classic'||(skin==='royal'?(this.profileRoyalUnlocked||names.slice(0,30).every(n=>d.campaignRewards.includes(n))):skin==='architect'?d.campaign2?.architectUnlocked===true:!!d.gifts?.owned.some(id=>id===skin));}
  editProfile(edit:ProfileEdit){
   if(!this.ready||!this.data.profile)return false;
   const next=editedPlayerProfile(this.data.profile,edit,skin=>this.profileCanUse(this.data,skin));

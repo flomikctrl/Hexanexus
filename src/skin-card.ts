@@ -6,6 +6,7 @@ interface SkinCardOptions {
  disableLocked?:boolean;showCondition?:boolean;className:string;onSelect:()=>void;
 }
 export function skinUnlockCondition(skin:MotyaSkin){
+ if(skin.acquisition==='mini')return skin.description;
  return skin.id==='royal'?'Пройдите все 30 уровней первой кампании':skin.id==='architect'?'Пройдите 30 уровней кампании „Новая грань“':'Получите из подарков Моти';
 }
 // Shared portrait card; the caller retains selection, preview and ownership rules.
@@ -18,7 +19,7 @@ export function createSkinCard(options:SkinCardOptions):HTMLButtonElement{
  const name=document.createElement('span');name.className='skin-card-name';name.textContent=skin.name;
  const rarity=document.createElement('small');rarity.className='skin-card-rarity';rarity.textContent=rarityLabels[skin.rarity];
  const status=document.createElement('span');status.className='skin-card-status outfit-worn';
- status.textContent=!unlocked?(skin.acquisition.startsWith('campaign')?'🔒 За кампанию':'🔒 В подарках'):worn?'✓ Надето':'Доступно';
+ status.textContent=!unlocked?(skin.acquisition==='mini'?'🔒 Мини-игры':skin.acquisition.startsWith('campaign')?'🔒 За кампанию':'🔒 В подарках'):worn?'✓ Надето':'Доступно';
  button.append(image,name,rarity,status);
  const condition=!unlocked?skinUnlockCondition(skin):'';
  if(condition&&options.showCondition){const hint=document.createElement('small');hint.className='skin-card-condition';hint.textContent=condition;button.append(hint);}

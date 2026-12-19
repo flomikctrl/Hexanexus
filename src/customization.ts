@@ -1,6 +1,6 @@
 export const customizationKey='hexanexus.appearance.v1';
-export const cubeSkins=[{id:'classic',name:'Классика'},{id:'wood',name:'Дерево'},{id:'crystal',name:'Кристалл'},{id:'gold',name:'Золото'}] as const;
-export const fieldBackgrounds=[{id:'classic',name:'Классический'},{id:'stars',name:'Звёздная ночь'},{id:'forest',name:'Лес'},{id:'magic',name:'Магическая ночь'}] as const;
+export const cubeSkins=[{id:'classic',name:'Классика'},{id:'wood',name:'Дерево'},{id:'crystal',name:'Кристалл'},{id:'gold',name:'Золото'},{id:'aquarium',name:'Аквариум'}] as const;
+export const fieldBackgrounds=[{id:'classic',name:'Классический'},{id:'stars',name:'Звёздная ночь'},{id:'forest',name:'Лес'},{id:'magic',name:'Магическая ночь'},{id:'grotto',name:'Подводный грот'}] as const;
 export type CubeSkin=typeof cubeSkins[number]['id'];
 export type FieldBackground=typeof fieldBackgrounds[number]['id'];
 export interface AppearanceSettings {version:1;cube:CubeSkin;background:FieldBackground}

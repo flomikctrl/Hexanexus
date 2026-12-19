@@ -1,10 +1,12 @@
-export const skinIds=['classic','sleepy','baker','winter','wizard','cosmic','royal','architect','flower','pirate','night','archdemon'] as const;
+export const miniSkins=['archivist','cubist','photographer'] as const;
+export const miniTitles=['По памяти','Чужой ракурс','Тень сверху'] as const;
+export const skinIds=['classic','sleepy','baker','winter','wizard','cosmic','royal','architect','flower','pirate','night','archdemon',...miniSkins] as const;
 export type MotyaSkinId=typeof skinIds[number];
 export type MotyaEmotion='IDLE'|'SAD'|'SHOCK';
 export type SkinRarity='base'|'common'|'rare'|'legendary'|'exclusive';
 export interface MotyaSkin {
   id:MotyaSkinId;name:string;rarity:SkinRarity;initiallyUnlocked:boolean;
-  acquisition:'included'|'gift'|'campaign-30'|'campaign-2-30';description:string;
+  acquisition:'included'|'gift'|'campaign-30'|'campaign-2-30'|'mini';description:string;
   canDropFromGifts?:boolean;canPurchase?:boolean;
 }
 export interface MotyaCollection {ownedSkinIds:MotyaSkinId[];equippedSkinId:MotyaSkinId}
@@ -22,7 +24,12 @@ export const motyaSkins:readonly MotyaSkin[]=[
   {id:'flower',name:'Цветочная Мотя',rarity:'common',initiallyUnlocked:false,acquisition:'gift',canDropFromGifts:true,description:'Пусть в мастерской распускаются новые идеи.'},
   {id:'pirate',name:'Пиратская Мотя',rarity:'rare',initiallyUnlocked:false,acquisition:'gift',canDropFromGifts:true,description:'Курс на сокровища пространственных загадок!'},
   {id:'night',name:'Ночная Мотя',rarity:'legendary',initiallyUnlocked:false,acquisition:'gift',canDropFromGifts:true,description:'Тихое волшебство под ночными крыльями.'},
-  {id:'archdemon',name:'Мотя-архидемон',rarity:'legendary',initiallyUnlocked:false,acquisition:'gift',canDropFromGifts:true,description:'Даже у грозной Моти есть мягкая сторона.'}
+  {id:'archdemon',name:'Мотя-архидемон',rarity:'legendary',initiallyUnlocked:false,acquisition:'gift',canDropFromGifts:true,description:'Даже у грозной Моти есть мягкая сторона.'},
+  ...miniSkins.map((id,i)=>({
+    id,name:['Мотя-архивариус','Мотя-кубист','Мотя-фотограф'][i],
+    rarity:'exclusive' as const,initiallyUnlocked:false,acquisition:'mini' as const,
+    canDropFromGifts:false,canPurchase:false,description:'Награда за 5 заданий «'+miniTitles[i]+'».'
+  }))
 ];
 export function isSkinId(id:unknown):id is MotyaSkinId{return skinIds.some(value=>value===id);}
 export function skinById(id:unknown):MotyaSkin{return motyaSkins.find(skin=>skin.id===id)??motyaSkins[0];}

@@ -32,6 +32,7 @@ export class Scene {
   private mobile=false;
   geometry=new RoundedBoxGeometry(.91,.91,.91,2,.055); edgeGeometry=new T.EdgesGeometry(new T.BoxGeometry(.93,.93,.93));
   cornerGeometry=new T.BoxGeometry(.12,.12,.12);
+  ring:T.Mesh;
   sparks:T.Points; reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   showEmpty=false;
   tool:Tool='place';remaining=0;editing=false;menu=true;gesture=new PointerTapGesture();
@@ -58,7 +59,13 @@ export class Scene {
     }
     if(this.decoration)this.appearance.applyLobby(this.decoration);this.updateBackground();
   }
-  private updateBackground(){this.scene.background=this.appearance.backdrop(this.menu);(this.scene.fog as T.FogExp2)?.color.set(this.appearance.fogColor(this.menu));}
+  private updateBackground(){
+    const grotto=this.appearance.background==='grotto';
+    if(this.sparks)this.sparks.visible=!grotto;
+    // The lobby canvas covers only the figure. The full backdrop lives on body there.
+    const lobbyColors={classic:'#163337',stars:'#090f22',forest:'#0d2826',magic:'#191233',grotto:'#05162c'};
+    this.scene.background=this.menu?new T.Color(lobbyColors[this.appearance.background]):this.appearance.backdrop(false);
+    (this.scene.fog as T.FogExp2)?.color.set(this.appearance.fogColor(this.menu));}
   constructor(public host:HTMLElement,settings?:AppearanceSettings){
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
     this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.65;host.append(this.renderer.domElement);
@@ -69,7 +76,7 @@ export class Scene {
     const light=new T.DirectionalLight(0xc1eee7,3);light.position.set(3,8,5);light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.camera.left=-9;light.shadow.camera.right=9;light.shadow.camera.top=9;light.shadow.camera.bottom=-9;this.scene.add(light);
     for(const x of [-4,4]){const l=new T.PointLight(0xffbd54,35,12,2);l.position.set(x,2,-2);this.scene.add(l);}
     // A dim decorative ring has no depth mask and is never an input target.
-    const ring=new T.Mesh(new T.TorusGeometry(2.6,.018,6,80),new T.MeshBasicMaterial({color:0x8c7441,transparent:true,opacity:.35,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=-2.36;ring.raycast=()=>{};this.scene.add(ring);
+    const ring=this.ring=new T.Mesh(new T.TorusGeometry(2.6,.018,6,80),new T.MeshBasicMaterial({color:0x8c7441,transparent:true,opacity:.35,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=-2.36;ring.raycast=()=>{};this.scene.add(ring);
     this.scene.add(this.group,this.hints.group);
     for(let s=0;s<2;s++){
       const panel=new T.Group();panel.position.set(s===0?0:-2.25,0,s===0?-2.25:0);panel.rotation.y=s===0?0:-Math.PI/2;
@@ -221,6 +228,7 @@ export class Scene {
     if(!this.reduced)this.sparks.rotation.y+=.018*delta;
     if(this.lobbyRotation.active){this.lobbyRotation.suspend(!!document.querySelector('dialog[open]'),now);this.lobbyRotation.step(now,this.reduced);this.decoration.rotation.set(0,this.lobbyRotation.yaw,0);}
     if(!this.menu){this.hints.group.quaternion.copy(this.group.quaternion);this.renderer.getSize(this.hintViewport);this.hints.layout(this.camera,this.hintViewport.x,this.hintViewport.y);}
+    if(this.appearance.cube==='aquarium')this.appearance.water.update((this.menu?this.decoration:this.group).quaternion,delta);
     this.renderer.render(this.scene,this.camera);
   };
   dispose(){

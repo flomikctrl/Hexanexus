@@ -1,3 +1,4 @@
+import {Modes} from './modes';
 import './style.css';
 import {key,type Vec} from './math';
 import {levels as firstLevels,levelGroups as firstGroups,type Level} from './levels';
@@ -79,20 +80,24 @@ let index=progress.current,puzzle=new Puzzle(levels[index]),draft:Level=structur
 let selectedGroup=Math.floor(index/5);
 el('level-cards').insertAdjacentHTML('beforebegin','<nav id="level-groups" aria-label="Группы уровней"></nav><h3 id="level-group-name"></h3>');
 if(progress.resume?.level===puzzle.level.name){for(const p of connectedOrder(puzzle.level.fixed,progress.resume.placed)??[])puzzle.place(p);puzzle.history=[];}
-let savedPuzzle=puzzle,custom=false,editing=false,screen:'home'|'levels'|'game'|'editor'|'wardrobe'|'achievements'|'profile'|'campaigns'|'duels'='home';
+let savedPuzzle=puzzle,custom=false,editing=false,screen:'home'|'levels'|'game'|'editor'|'wardrobe'|'achievements'|'profile'|'campaigns'|'duels'|'modes'|'mini'='home';
 let tool:Tool='place',projectionMode:ProjectionMode='normal',winShown=false;
 const customization=new Customization(rewardStorage);document.body.dataset.fieldBackground=customization.settings.background;
 const view=new Scene(el('world'),customization.settings);
-const motya=new MotyaAssistant(skin=>skin==='classic'||(skin==='royal'?rewards.royalUnlocked:economy.ready&&(skin==='architect'?economy.architectUnlocked:economy.gifts.owned.includes(skin))),economy.ready);
+const motya=new MotyaAssistant(skin=>skin==='classic'||(skin==='royal'?rewards.royalUnlocked:economy.ready&&(economy.hasMiniSkin(skin)||(skin==='architect'?economy.architectUnlocked:economy.gifts.owned.some(id=>id===skin)))), economy.ready);
 const wardrobe=new MotyaWardrobe(motya,()=>showScreen('home'),economy,customization,settings=>{document.body.dataset.fieldBackground=settings.background;view.setAppearance(settings);});
 let arcade:ArcadeUI|undefined;
 let duels:DuelsUI|undefined;
 let achievementsFromProfile=false;
 new EconomyUI(economy,motya,()=>{achievementsFromProfile=false;showScreen('achievements');},()=>showScreen(achievementsFromProfile?'profile':'home'));
 const campaignHints=new CampaignHints(view,()=>puzzle,()=>screen==='game'&&!custom&&!editing&&!learningActive&&!arcade?.active&&!duels?.active,message,economy);
-arcade=new ArcadeUI(view,motya,()=>showScreen('game'),()=>showScreen('home'),message,economy);
-duels=new DuelsUI(view,()=>({name:economy.profile.name,skin:economy.profile.avatar.skin,emotion:economy.profile.avatar.emotion}),()=>showScreen('game'),()=>showScreen('duels'),()=>showScreen('home'),()=>{music.victory();motya.notify({type:'level-win'});motya.beginVictoryPresentation();});
+arcade=new ArcadeUI(view,motya,()=>showScreen('game'),()=>showScreen('modes'),message,economy);
+duels=new DuelsUI(view,()=>({name:economy.profile.name,skin:economy.profile.avatar.skin,emotion:economy.profile.avatar.emotion}),()=>showScreen('game'),()=>showScreen('duels'),()=>showScreen('modes'),()=>{music.victory();motya.notify({type:'level-win'});motya.beginVictoryPresentation();});
 const lobby=new Lobby(view);
+const modes=new Modes(economy,()=>customization.settings,()=>motya.skin,()=>showScreen('home'));
+el('play').insertAdjacentHTML('afterend','<button id="open-modes">Режимы</button><button id="open-mini">Мини-игры</button>');
+el('open-modes').onclick=()=>showScreen('modes');
+el('open-mini').onclick=()=>showScreen('mini');
 const playerProfile=new PlayerProfileUI(economy,{completed:()=>firstProgress.completed,completedSecond:()=>secondProgress.completed,records:()=>readArcadeRecords(rewardStorage),canUse:id=>motya.isSkinUnlocked(id),worn:()=>motya.skin},()=>showScreen('profile'),()=>showScreen('home'),()=>{achievementsFromProfile=true;showScreen('achievements');},()=>showScreen('wardrobe'));
 const campaignSelection=new CampaignSelection(id=>id==='first'?firstProgress:secondProgress,selectCampaign,()=>showScreen('home'));
 el('royal-reward').insertAdjacentHTML('afterend','<div id="architect-reward" hidden role="status"><p>Все 30 уровней «Новой грани» пройдены! Открыт эксклюзивный костюм: Мотя-архитектор!</p><button id="architect-reward-wardrobe">Посмотреть костюм</button></div>');
@@ -113,11 +118,13 @@ function showScreen(next:typeof screen,previewSkin?:MotyaSkinId){
   if(next==='editor'&&!import.meta.env.DEV)return;
   if(next!=='wardrobe')wardrobe.close();
   if(editing&&next!=='editor'){editing=false;puzzle=savedPuzzle;}
+  if(screen==='modes'||screen==='mini'){modes.close();view.setAppActive(true);}
   screen=next;document.body.dataset.screen=next;
   el('achievements-screen').hidden=next!=='achievements';
   el('home').hidden=next!=='home';el('level-screen').hidden=next!=='levels';el('game-screen').hidden=next!=='game'&&next!=='editor';editor?.setVisible(next==='editor');
   document.body.classList.toggle('editing',next==='editor');view.setMenu(next!=='game'&&next!=='editor');
   lobby.setVisible(next==='home');
+  if(next==='modes'||next==='mini'){view.setAppActive(false);modes.list(next==='mini');}
   playerProfile.setVisible(next==='profile');campaignSelection.setVisible(next==='campaigns');
   duels?.setVisible(next==='duels');
   motya.setScreen(next);if(next==='wardrobe')wardrobe.open(previewSkin);
@@ -254,7 +261,7 @@ backNavigation=new BackNavigation({
   else if(dialog.id==='arcade-results')el('arcade-result-home').click();
   else dialog.close();return true;
  },
- closeMenu:()=>lobby.back(),screen:()=>screen,home:()=>{if(screen==='duels')duels?.leave();else showScreen(screen==='levels'?'campaigns':screen==='achievements'&&achievementsFromProfile?'profile':'home');},
+ closeMenu:()=>lobby.back(),screen:()=>screen,home:()=>{if(screen==='modes'||screen==='mini')modes.back();else if(screen==='duels')duels?.leave();else showScreen(screen==='levels'?'campaigns':screen==='achievements'&&achievementsFromProfile?'profile':'home');},
  pause:()=>{if(arcade?.active)arcade.pause(true);else openPause();},
  hintExit:()=>lobby.hintExit(),exit:()=>{if(Capacitor.getPlatform()==='android')void App.exitApp();}
 });
@@ -262,10 +269,10 @@ Object.assign(window,{hexanexusHandleBack:()=>backNavigation!.handle()});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&backNavigation!.handle(false))event.preventDefault();});
 let androidBinding:AndroidBackBinding|undefined;
 if(Capacitor.getPlatform()==='android'){
- androidBinding=new AndroidBackBinding({back:fn=>App.addListener('backButton',fn),pause:fn=>App.addListener('pause',fn),resume:fn=>App.addListener('resume',fn)},backNavigation,active=>{view.setAppActive(active);if(!active){arcade?.pause(true);wardrobe.finishGiftAnimation();}});
+ androidBinding=new AndroidBackBinding({back:fn=>App.addListener('backButton',fn),pause:fn=>App.addListener('pause',fn),resume:fn=>App.addListener('resume',fn)},backNavigation,active=>{view.setAppActive(active&&screen!=='modes'&&screen!=='mini');modes.scene?.setAppActive(active);if(!active){arcade?.pause(true);wardrobe.finishGiftAnimation();}});
  void androidBinding.start();
 }
-if(import.meta.hot)import.meta.hot.dispose(()=>{void androidBinding?.dispose();duels?.dispose();wardrobe.dispose();playerProfile.dispose();view.dispose();});
+if(import.meta.hot)import.meta.hot.dispose(()=>{void androidBinding?.dispose();modes.close();duels?.dispose();wardrobe.dispose();playerProfile.dispose();view.dispose();});
 el('resume').onclick=()=>closeDialog('pause');el('pause-home').onclick=()=>{closeDialog('pause');showScreen('home');};el('pause-levels').onclick=()=>{closeDialog('pause');showScreen('levels');};
 el('camera-reset').onclick=()=>{view.resetCamera();closeDialog('pause');message('Ракурс восстановлен. Форма осталась на месте.');};
 el('initial-view').onclick=()=>{view.resetCamera();message('Начальный ракурс восстановлен.');};

@@ -1,0 +1,32 @@
+#modes{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;gap:14px;background:radial-gradient(ellipse at top,#234846,#0c2529);padding:calc(22px + env(safe-area-inset-top)) max(16px,calc((100vw - 580px)/2)) calc(22px + env(safe-area-inset-bottom));overflow:auto;pointer-events:auto}
+#modes[hidden]{display:none}
+#modes header,#modes footer{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#modes h2,#modes h3,#modes p{margin:0}
+#modes h2{font:30px Georgia,serif;color:#f5e5bb}
+#modes main{display:grid;gap:12px;margin:auto 0;flex:1;max-height:680px}
+#modes article{display:flex;align-items:center;gap:12px;border:1px solid #e6ca8540;border-radius:16px;background:linear-gradient(115deg,#244b46,#153334);padding:15px 12px}
+#modes article div{flex:1}
+#modes b{font:24px Georgia;color:#efcb80;width:37px;text-align:center}
+#modes h3{font:19px Georgia,serif;color:#fff0c9}
+#modes p{font-size:14px;line-height:1.4;color:#c7ddd5;margin-top:5px}
+#modes small{display:block;color:#e5c27e;margin-top:6px}
+#modes button{min-height:44px;padding:10px 12px;border-radius:12px;font-size:14px}
+#modes article button{color:#f2d89d;border-color:#debc7766}
+#mini-stage{position:relative;flex:1;min-height:220px;overflow:hidden;border-radius:18px}
+#mini-stage>canvas,#mini-pair{position:absolute;inset:0}
+#mini-pair{display:flex;align-items:center;gap:6px;background:#102e32;text-align:center;color:#eed399;font-size:16px}
+#mini-pair div{flex:1;min-width:0}
+#mini-pair canvas{width:100%;margin-bottom:14px}
+#modes footer{justify-content:center;flex-wrap:wrap}
+#modes .mini-mask{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:min(26vw,105px);aspect-ratio:1;padding:9px}
+.mini-mask i{background:#092629;border-radius:3px}
+.mini-mask .lit{background:#efcd84}
+@media(max-width:370px){#modes article{gap:7px}#modes b{width:29px;font-size:19px}#modes button{padding:9px}#modes h3{font-size:17px}}
+
+#modes main{flex:none;margin:0;gap:14px}
+#modes article{min-height:110px}
+#modes #mini-note{display:flex;align-items:center;gap:12px;letter-spacing:normal}
+#mini-note img{width:76px;height:76px;object-fit:contain;flex:none}
+#modes #mini-note:has(img){padding:6px 12px;border:1px solid #d6bd8138;background:#102d30aa;border-radius:16px;color:#f7e7c2}
+
+#modes article small{letter-spacing:normal;text-transform:none;font-size:12px;line-height:1.4}

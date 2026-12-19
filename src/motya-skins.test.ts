@@ -6,8 +6,8 @@ import {PhoebeController} from './phoebe-state';
 import {PhoebeSpriteSwitcher} from './phoebe-sprite';
 
 describe('Мотя: оригинальные образы и безопасное сохранение',()=>{
-  it('содержит стартовый, девять подарочных и два эксклюзивных образа',()=>{
-    expect(motyaSkins).toHaveLength(12);expect(new Set(motyaSkins.map(s=>s.id)).size).toBe(12);
+  it('содержит стартовый, девять подарочных и пять эксклюзивных образа',()=>{
+    expect(motyaSkins).toHaveLength(15);expect(new Set(motyaSkins.map(s=>s.id)).size).toBe(15);
     expect(motyaCollection('wizard').ownedSkinIds).toEqual(['classic']);
     expect(motyaSkins.filter(s=>s.initiallyUnlocked)).toHaveLength(1);
     expect(motyaSkins.filter(s=>s.initiallyUnlocked).every(s=>s.acquisition==='included')).toBe(true);
@@ -21,7 +21,7 @@ describe('Мотя: оригинальные образы и безопасно�
     const data=new Map([['hexanexus.progress.v2','old-progress'],['hexanexus.music','old-music'],['hexanexus.phoebe.enabled','false']]);
     const storage={getItem:(key:string)=>data.get(key)??null,setItem:(key:string,value:string)=>data.set(key,value)};
     for(const id of skinIds.filter(id=>id!=='royal')){expect(saveMotyaSkin(storage,id,false,skinIds)).toBe(true);expect(readMotyaSkin(storage,false,skinIds)).toBe(id);}
-    expect(data.size).toBe(4);expect(data.get(skinStorageKey)).toBe('archdemon');
+    expect(data.size).toBe(4);expect(data.get(skinStorageKey)).toBe('photographer');
     expect(data.get('hexanexus.progress.v2')).toBe('old-progress');expect(data.get('hexanexus.music')).toBe('old-music');expect(data.get('hexanexus.phoebe.enabled')).toBe('false');
     expect(saveMotyaSkin({setItem:()=>{throw Error('denied');}},'winter')).toBe(false);
   });

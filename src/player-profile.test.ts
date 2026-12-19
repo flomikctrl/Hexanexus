@@ -36,7 +36,7 @@ describe('Профиль 1.4: миграция без изменений дан�
  });
  it.each(['IDLE','SAD','SHOCK'] as const)('сохраняет эмоцию %s',emotion=>{const f=fixture(),e=f.load();expect(e.editProfile({avatar:{skin:'baker',emotion}})).toBe(true);expect(f.load().profile.avatar.emotion).toBe(emotion);});
  it('показывает семь костюмов, доступность подарочных и Королевы независима',()=>{
-  const f=fixture(),e=f.load();expect(skinIds).toHaveLength(12);expect(motyaCollection('wizard',true,e.gifts.owned).ownedSkinIds).toHaveLength(6);
+  const f=fixture(),e=f.load();expect(skinIds).toHaveLength(15);expect(motyaCollection('wizard',true,e.gifts.owned).ownedSkinIds).toHaveLength(6);
   expect(e.editProfile({avatar:{skin:'cosmic',emotion:'IDLE'}})).toBe(false);expect(e.editProfile({avatar:{skin:'classic',emotion:'IDLE'}})).toBe(true);
   expect(fixture(0).load().editProfile({avatar:{skin:'royal',emotion:'IDLE'}})).toBe(false);
  });
